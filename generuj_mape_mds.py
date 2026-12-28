@@ -21,6 +21,22 @@ df = pd.merge(
 )
 
 
+EMOTION_LABELS = {
+    "Radość": "Joy",
+    "Duma": "Pride",
+    "Smutek": "Sadness",
+    "Strach": "Fear",
+    "Wstyd": "Shame",
+    "Wstręt": "Disgust",
+    "Zaskoczenie": "Surprise",
+    "Złość": "Anger",
+    "Żal": "Guilt"
+}
+
+def translate_emotion(name):
+    return EMOTION_LABELS.get(str(name).strip(), str(name).strip())
+
+
 m_cols = [c for c in df.columns if c.endswith("_M")]
 sd_cols = [c for c in df.columns if c.endswith("_SD")]
 emotions = [c.replace("_M", "") for c in m_cols]
@@ -69,7 +85,11 @@ for idx, row in df.iterrows():
     for em in emotions:
         m_val = float(row[f"{em}_M"])
         sd_val = float(row[f"{em}_SD"])
-        em_stats.append({"emotion": em, "mean": m_val, "sd": sd_val})
+        em_stats.append({
+            "emotion": translate_emotion(em),
+            "mean": m_val,
+            "sd": sd_val
+        })
     em_stats_sorted = sorted(em_stats, key=lambda x: x["mean"], reverse=True)
 
     records.append({
@@ -82,9 +102,9 @@ for idx, row in df.iterrows():
 
     top3_str = ", ".join([f"{e['emotion']}: {e['mean']:.2f}" for e in em_stats_sorted[:3]])
     hover_texts.append(
-        f"<b>Bodziec: {row['Film']}</b><br>"
+        f"<b>Stimulus: {row['Film']}</b><br>"
         f"MDS 1: {row['MDS_1']:.2f} | MDS 2: {row['MDS_2']:.2f}<br>"
-        f"Najwyższe M: {top3_str}"
+        f"Top M: {top3_str}"
     )
 
 
@@ -110,9 +130,9 @@ fig.add_trace(go.Scatter(
 ))
 
 fig.update_layout(
-    title="Dwuwymiarowa mapa bodźców eksperymentalnych (MDS)",
-    xaxis_title="Wymiar MDS 1",
-    yaxis_title="Wymiar MDS 2",
+    title="Two-Dimensional Map of Experimental Stimuli (MDS)",
+    xaxis_title="MDS Dimension 1",
+    yaxis_title="MDS Dimension 2",
     hovermode="closest",
     template="plotly_white",
     height=640,
@@ -132,10 +152,10 @@ mds_params = {
 }
 
 html_page = f"""<!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Mapa MDS — CineStim</title>
+  <title>MDS Map — CineStim</title>
   <style>
     body {{
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -213,9 +233,9 @@ html_page = f"""<!doctype html>
 <body>
   <div class="params-bar">
     <div><strong>STRESS:</strong> {mds_params["stress"]}</div>
-    <div><strong>WYJAŚNIONA WARIANCJA:</strong> {mds_params["explained_var"]}%</div>
-    <div><strong>WSPÓŁCZYNNIK DOPASOWANIA R2:</strong> {mds_params["r2"]}</div>
-    <div><strong>Układ:</strong> 2 wymiary | {mds_params["n_stimuli"]} bodźców | {mds_params["n_emotions"]} emocji</div>
+    <div><strong>EXPLAINED VARIANCE:</strong> {mds_params["explained_var"]}%</div>
+    <div><strong>GOODNESS OF FIT R2:</strong> {mds_params["r2"]}</div>
+    <div><strong>Layout:</strong> 2 dimensions | {mds_params["n_stimuli"]} stimuli | {mds_params["n_emotions"]} emotions</div>
   </div>
 
   <div class="main-grid">
@@ -223,8 +243,8 @@ html_page = f"""<!doctype html>
       {plot_html}
     </div>
     <div class="inspector" id="inspector">
-      <h3 style="margin:0 0 4px 0;">Podgląd bodźca</h3>
-      <div style="color:#6b7280;font-size:12px;">Najedź lub kliknij punkt na mapie</div>
+      <h3 style="margin:0 0 4px 0;">Stimulus preview</h3>
+      <div style="color:#6b7280;font-size:12px;">Hover over or click a point on the map</div>
       <div id="details"></div>
     </div>
   </div>
@@ -235,21 +255,20 @@ html_page = f"""<!doctype html>
     function renderInspector(rec) {{
       const imgHtml = rec.img_uri
         ? `<div class="thumb-wrap"><img src="${{rec.img_uri}}" alt="${{rec.film}}"></div>`
-        : `<div class="thumb-wrap" style="color:#9ca3af;font-size:12px;">Brak obrazka w folderze obrazy/</div>`;
+        : `<div class="thumb-wrap" style="color:#9ca3af;font-size:12px;">No image found in obrazy/</div>`;
 
       const rows = rec.emotions.map(e =>
-        `<tr><td>${{e.emotion}}</td><td>M = ${{e.mean.toFixed(2)}}, SD = ${{e.sd.toFixed(2)}}</td></tr>`
+        `<tr><td>${{e.emotion}}</td><td>M = ${{e.mean.toFixed(2)}}, SD =${{e.sd.toFixed(2)}}</td></tr>`
       ).join("");
 
       document.getElementById("details").innerHTML = `
-        <div style="margin-top:8px;"><strong>Bodziec:</strong> ${{rec.film}}</div>
-        ${{imgHtml}}
+        <div style="margin-top:8px;"><strong>Stimulus:</strong> ${{rec.film}}</div>${{imgHtml}}
         <div class="stat-grid">
           <div><strong>MDS 1:</strong> ${{rec.mds1}}</div>
           <div><strong>MDS 2:</strong> ${{rec.mds2}}</div>
         </div>
         <table class="em-table">
-          <thead><tr><th>Emocja</th><th>Statystyki</th></tr></thead>
+          <thead><tr><th>Emotion</th><th>Statistics</th></tr></thead>
           <tbody>${{rows}}</tbody>
         </table>
       `;
@@ -288,4 +307,4 @@ html_page = f"""<!doctype html>
 with open("mapa_mds.html", "w", encoding="utf-8") as f:
     f.write(html_page)
 
-print("Zapisano poprawiony plik mapa_mds.html")
+print("Saved updated mapa_mds.html")
