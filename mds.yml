@@ -1,0 +1,42 @@
+name: Generuj mapę MDS
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "generuj_mape_mds.py"
+      - "plik_pretest_filmy_caly.xlsx"
+      - "obrazy_skompresowane.xlsx"
+      - "obrazy/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-map:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Zainstaluj zależności
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas openpyxl scikit-learn plotly
+
+      - name: Uruchom skrypt MDS
+        run: python generuj_mape_mds.py
+
+      - name: Zapisz wygenerowaną mapę w repozytorium
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mapa_mds.html
+          git diff --staged --quiet || git commit -m "Aktualizacja mapa_mds.html"
+          git push
