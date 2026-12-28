@@ -30,7 +30,7 @@ EMOTION_LABELS = {
     "Wstręt": "Disgust",
     "Zaskoczenie": "Surprise",
     "Złość": "Anger",
-    "Żal": "Guilt"
+    "Żal": "Regret"
 }
 
 def translate_emotion(name):
